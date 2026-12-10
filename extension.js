@@ -194,7 +194,7 @@ const TextScalerButton = GObject.registerClass({
         this._settings.set_double(TEXT_SCALING_FACTOR_KEY, this._currentValue);
     }
 
-    _updateValue(value, updateSettings=false) {
+    _updateValue(value, updateSettings=true) {
         if (this._currentValue === value)
             return;
 
@@ -202,7 +202,7 @@ const TextScalerButton = GObject.registerClass({
         this._currentValue = _normalizeValue(value);
 
         // We don't always want to update the GSettings (e.g. external change).
-        if (!updateSettings) {
+        if (updateSettings) {
             this._updateSettings();
         }
 
