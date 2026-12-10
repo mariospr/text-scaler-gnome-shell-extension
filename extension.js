@@ -50,7 +50,7 @@ const TextScalerButton = GObject.registerClass({
 
         // GSettings to change the text-scaling factor.
         this._settings = new Gio.Settings({ schema_id: 'org.gnome.desktop.interface' });
-        this._settings.connect('changed::text-scaling-factor', (settings, key) => this._onSettingsChanged(settings, key));
+        this._settingsChangedId = this._settings.connect('changed::text-scaling-factor', (settings, key) => this._onSettingsChanged(settings, key));
 
         // The actual text scaling factor, as a float.
         this._currentValue = this._get_text_scaling_factor();
@@ -93,6 +93,34 @@ const TextScalerButton = GObject.registerClass({
 
         // Make sure we first update the UI with the current state.
         this._updateUI();
+    }
+
+    destroy() {
+        // The settings object outlives us, so stop listening to it first
+        // to make sure the handler never runs against destroyed widgets.
+        this._settings.disconnect(this._settingsChangedId);
+        this._settingsChangedId = 0;
+
+        // Destroying the panel button would take all of its children down
+        // with it, but destroy them explicitly and drop every reference.
+        this._entry.destroy();
+        this._entry = null;
+        this._slider = null; // Child of _menuItem, destroyed with it.
+
+        this._menuItem.destroy();
+        this._menuItem = null;
+
+        this._separatorItem.destroy();
+        this._separatorItem = null;
+
+        this._resetValueItem.destroy();
+        this._resetValueItem = null;
+
+        this._menu = null; // Owned by the button, destroyed with it.
+        this.actor.destroy();
+        this.actor = null;
+
+        this._settings = null;
     }
 
     _onSettingsChanged() {
@@ -212,10 +240,8 @@ export default class TextScalerExtension extends Extension {
     }
 
     disable() {
-        if (this._button !== null) {
-            this._button.actor.destroy();
-            this._button = null;
-        }
+        this._button?.destroy();
+        this._button = null;
     }
 }
 
